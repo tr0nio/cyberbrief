@@ -5,7 +5,7 @@ Qué hace, en orden:
   1. Lee las fuentes de sources.yaml
   2. Descarga cada fuente (RSS, catálogo KEV de CISA, API de NVD)
   3. Convierte todo a un formato común ("item")
-  4. Marca como urgente lo que esté en KEV, tenga CVSS >= 9 o contenga palabras clave
+  4. Marca como urgente lo reciente (KEV nuevo, CVSS 10, palabras clave)
   5. Lo mezcla con lo que ya había en docs/data/news.json (histórico), quita duplicados
   6. Guarda docs/data/news.json, que es lo que lee la app
 
@@ -318,12 +318,16 @@ def merge(old_items: list, new_items: list, config: dict, now: datetime) -> list
         seen_titles.add(tk)
         result.append(it)
 
-    # 3) Urgencia: KEV, CVSS crítico, palabras clave, o noticia que menciona un CVE de KEV
+    # 3) Urgencia: solo lo RECIENTE (últimos urgent_days) que además sea:
+    #    nuevo en KEV, CVSS máximo, palabra clave, o noticia sobre un CVE de KEV.
+    #    Un CVSS 9 sin explotación conocida no es urgente: sale en "Vulns" con su badge.
+    fresh_cutoff = iso(now - timedelta(days=config.get("urgent_days", 3)))
+    min_cvss = config.get("urgent_min_cvss", 10.0)
     kev_cves = {c for it in result if it.get("kev") for c in it.get("cves", [])}
     for it in result:
-        it["urgent"] = bool(
+        it["urgent"] = it["published"] >= fresh_cutoff and bool(
             it.get("kev")
-            or (it.get("cvss") or 0) >= config.get("nvd", {}).get("min_cvss", 9.0)
+            or (it.get("cvss") or 0) >= min_cvss
             or has_keyword(it["title"] + " " + it.get("summary", ""), keywords)
             or any(c in kev_cves for c in it.get("cves", []))
         )

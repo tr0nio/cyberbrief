@@ -76,7 +76,7 @@ rss:
     category: avisos
     enabled: true
 
-# Catálogo CISA de vulnerabilidades explotadas activamente (siempre "urgente")
+# Catálogo CISA de vulnerabilidades explotadas activamente (urgente si entró hace <= urgent_days)
 kev:
   enabled: true
   url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
@@ -87,6 +87,11 @@ nvd:
   enabled: true
   days: 3
   min_cvss: 9.0
+
+# "Urgente" = publicado en los últimos urgent_days Y (nuevo en KEV, CVSS >= urgent_min_cvss,
+# contiene una palabra de urgent_keywords, o menciona un CVE que está en KEV)
+urgent_days: 3
+urgent_min_cvss: 10.0
 
 # Palabras que marcan una noticia como "urgente" (sin distinguir mayúsculas)
 urgent_keywords:

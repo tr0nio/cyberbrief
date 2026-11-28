@@ -10,8 +10,8 @@ import fetch  # noqa: E402
 
 NOW = datetime(2026, 11, 15, 10, 0, tzinfo=timezone.utc)
 SRC = {"name": "Test", "region": "es", "category": "noticias"}
-CONFIG = {"keep_days": 14, "urgent_keywords": ["zero-day", "explotada activamente"],
-          "nvd": {"min_cvss": 9.0}}
+CONFIG = {"keep_days": 14, "urgent_days": 3, "urgent_min_cvss": 10.0,
+          "urgent_keywords": ["zero-day", "explotada activamente"]}
 
 RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>T</title>
 <item><title>Nuevo zero-day en Chrome</title><link>https://ej.com/a?utm_source=rss</link>
@@ -120,3 +120,11 @@ def test_rss_drops_dangerous_links():
     evil = RSS.replace(b"https://ej.com/b", b"javascript:alert(1)")
     links = [i["link"] for i in fetch.parse_rss(evil, SRC, NOW)]
     assert not any(l.startswith("javascript") for l in links)
+
+
+def test_urgent_only_if_recent_and_relevant():
+    kev = fetch.parse_kev(KEV, 30, NOW)          # añadido el 10/11, 5 días antes de NOW
+    nvd = fetch.parse_nvd(NVD, 9.0)              # CVSS 9.8, sin explotación conocida
+    merged = {i["source"]: i for i in fetch.merge([], kev + nvd, CONFIG, NOW)}
+    assert not merged["CISA KEV"]["urgent"]      # KEV de hace 5 días: ya no es urgente
+    assert not merged["NVD"]["urgent"]           # 9.8 no basta
