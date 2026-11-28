@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0d1117">
+  <title>CyberBrief</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="row">
+      <h1>Cyber<span>Brief</span></h1>
+      <span id="updated" class="muted"></span>
+      <button id="refresh" class="icon-btn" title="Recargar" aria-label="Recargar">⟳</button>
+      <button id="open-settings" class="icon-btn" title="Ajustes" aria-label="Ajustes">⚙</button>
+    </div>
+    <nav id="tabs" class="tabs" role="tablist"></nav>
+    <div class="row">
+      <input id="search" type="search" placeholder="Buscar: texto, fuente o CVE…" autocomplete="off">
+    </div>
+    <div class="row toggles">
+      <label><input type="checkbox" id="only-unread"> No leídas</label>
+      <label><input type="checkbox" id="only-keywords"> Mis keywords</label>
+      <button id="mark-all" class="link-btn">Marcar todo leído</button>
+    </div>
+    <div id="summary" class="muted small"></div>
+  </header>
+
+  <main id="list" aria-live="polite"></main>
+
+  <footer id="sources" class="small"></footer>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Ajustes</h2>
+      <label for="keywords">Mis keywords <span class="muted">(una por línea; se resaltan y se pueden filtrar)</span></label>
+      <textarea id="keywords" rows="7" placeholder="fortinet&#10;palo alto&#10;f5&#10;ddos&#10;banca"></textarea>
+      <fieldset>
+        <legend>Fuentes visibles</legend>
+        <div id="source-toggles"></div>
+      </fieldset>
+      <div class="row end">
+        <button id="reset-read" type="button" class="link-btn">Olvidar leídas</button>
+        <button value="ok" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

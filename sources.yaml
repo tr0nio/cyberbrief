@@ -1,0 +1,105 @@
+# Fuentes del boletín.
+# Para añadir una fuente RSS copia un bloque y cambia los campos.
+#   region:   es | global
+#   category: noticias | avisos | vulnerabilidades
+#   enabled:  false para desactivarla sin borrarla
+#
+# Las fuentes de tipo "kev" y "nvd" son especiales (JSON/API), no RSS.
+
+rss:
+  # --- España ---
+  - name: INCIBE-CERT Avisos
+    url: https://www.incibe.es/incibe-cert/alerta-temprana/avisos/feed
+    region: es
+    category: avisos
+    enabled: true
+
+  - name: INCIBE-CERT Avisos SCI
+    url: https://www.incibe.es/incibe-cert/alerta-temprana/avisos-sci/feed
+    region: es
+    category: avisos
+    enabled: true
+
+  - name: Una al Día (Hispasec)
+    url: https://unaaldia.hispasec.com/feed/
+    region: es
+    category: noticias
+    enabled: true
+
+  # Mucho volumen (decenas de CVE al día). Actívala si la quieres.
+  - name: INCIBE-CERT Vulnerabilidades
+    url: https://www.incibe.es/feed/vulnerabilities
+    region: es
+    category: vulnerabilidades
+    enabled: false
+
+  # --- Global ---
+  - name: BleepingComputer
+    url: https://www.bleepingcomputer.com/feed/
+    region: global
+    category: noticias
+    enabled: true
+
+  - name: The Hacker News
+    url: https://feeds.feedburner.com/TheHackersNews
+    region: global
+    category: noticias
+    enabled: true
+
+  - name: SecurityWeek
+    url: https://www.securityweek.com/feed/
+    region: global
+    category: noticias
+    enabled: true
+
+  - name: The Record
+    url: https://therecord.media/feed
+    region: global
+    category: noticias
+    enabled: true
+
+  - name: Krebs on Security
+    url: https://krebsonsecurity.com/feed/
+    region: global
+    category: noticias
+    enabled: true
+
+  - name: CISA Advisories
+    url: https://www.cisa.gov/cybersecurity-advisories/all.xml
+    region: global
+    category: avisos
+    enabled: true
+
+  - name: CERT-EU Advisories
+    url: https://cert.europa.eu/publications/security-advisories-rss
+    region: global
+    category: avisos
+    enabled: true
+
+# Catálogo CISA de vulnerabilidades explotadas activamente (siempre "urgente")
+kev:
+  enabled: true
+  url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+  days: 30
+
+# CVE críticos (CVSS >= 9) publicados en NVD en los últimos N días
+nvd:
+  enabled: true
+  days: 3
+  min_cvss: 9.0
+
+# Palabras que marcan una noticia como "urgente" (sin distinguir mayúsculas)
+urgent_keywords:
+  - zero-day
+  - 0-day
+  - zero day
+  - día cero
+  - actively exploited
+  - exploited in the wild
+  - explotada activamente
+  - explotación activa
+  - emergency patch
+  - parche de emergencia
+
+# Cuántos días se conservan las noticias en el histórico
+keep_days: 14

@@ -1,0 +1,53 @@
+name: Actualizar noticias
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # cada 30 min (GitHub puede retrasarlo 5-20 min en horas punta)
+  workflow_dispatch:          # botón "Run workflow" para lanzarlo a mano
+  push:
+    paths:
+      - "sources.yaml"
+      - "scripts/**"
+
+permissions:
+  contents: write             # necesario para commitear news.json
+
+concurrency:
+  group: update-news
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q tests/
+
+      - name: Descargar noticias
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}   # opcional
+        run: python scripts/fetch.py
+
+      - name: Guardar cambios
+        run: |
+          git config user.name  "cyberbrief-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/news.json
+          if git diff --cached --quiet; then
+            echo "Nada que commitear"
+            exit 0
+          fi
+          git commit -m "Actualizar noticias $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash
+          git push
