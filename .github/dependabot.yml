@@ -1,0 +1,19 @@
+# Revisa cada semana si hay versiones nuevas (sobre todo parches de seguridad)
+# de las acciones de GitHub y de las librerías de Python, y abre un PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]

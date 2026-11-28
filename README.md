@@ -27,11 +27,20 @@ instalable en Android como app (PWA). Sin servidores ni suscripciones: GitHub ha
 ## Puesta en marcha (una vez)
 
 1. Sube este proyecto a un repo **público** de GitHub (p. ej. `cyberbrief`).
-2. **Settings → Actions → General → Workflow permissions** → marca *Read and write permissions* → Save.
-3. **Actions** → *Actualizar noticias* → **Run workflow**. Espera ~1 min a que salga en verde.
-4. **Settings → Pages** → Source: *Deploy from a branch* → Branch: `main`, carpeta `/docs` → Save.
-5. Al minuto tendrás la app en `https://TU_USUARIO.github.io/cyberbrief/`.
-6. En el móvil: ábrela en Chrome → menú ⋮ → **Añadir a pantalla de inicio / Instalar app**.
+2. **Actions** → *Actualizar noticias* → **Run workflow**. Espera ~1 min a que salga en verde.
+   (No hace falta dar permisos de escritura globales: el workflow los pide solo para el job que publica.)
+3. **Settings → Pages** → Source: *Deploy from a branch* → Branch: `main`, carpeta `/docs` → Save.
+4. Al minuto tendrás la app en `https://TU_USUARIO.github.io/cyberbrief/`.
+5. En el móvil: ábrela en Chrome → menú ⋮ → **Añadir a pantalla de inicio / Instalar app**.
+
+### Ajustes de seguridad del repo (una vez, 5 min)
+- **Settings → Actions → General**
+  - *Workflow permissions*: **Read repository contents** (el valor por defecto; déjalo así).
+  - Desmarca *Allow GitHub Actions to create and approve pull requests*.
+  - *Fork pull request workflows*: **Require approval for all external contributors**.
+- **Settings → Advanced Security** (o *Code security*): activa **Private vulnerability reporting**, **Dependabot alerts**, **Dependabot security updates**, **Secret scanning + Push protection** y **CodeQL → Default setup**.
+- **Settings → Rules → Rulesets → New branch ruleset** sobre `main`: activa *Restrict deletions* y *Block force pushes*. No actives "Require pull request": bloquearía al bot que publica las noticias.
+- Activa **2FA** en tu cuenta de GitHub si no lo tienes.
 
 ### Opcional: API key de NVD
 Sin key, NVD funciona pero con poca cuota (puede fallar a veces). Pide una gratis en

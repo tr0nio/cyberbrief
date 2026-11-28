@@ -5,43 +5,63 @@ on:
     - cron: "*/30 * * * *"   # cada 30 min (GitHub puede retrasarlo 5-20 min en horas punta)
   workflow_dispatch:          # botón "Run workflow" para lanzarlo a mano
   push:
+    branches: [main]
     paths:
       - "sources.yaml"
       - "scripts/**"
+      - "tests/**"
+      - "requirements.txt"
 
-permissions:
-  contents: write             # necesario para commitear news.json
+# Seguridad: por defecto el token no tiene NINGÚN permiso.
+# Cada job pide solo lo mínimo que necesita.
+permissions: {}
 
 concurrency:
   group: update-news
   cancel-in-progress: false
 
 jobs:
+  # 1) Tests sin red y sin permisos de escritura
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # Acciones fijadas por hash de commit (no por etiqueta) para evitar que
+      # una etiqueta movida en el repo de la acción cuele código. Dependabot las actualiza.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # --require-hashes: pip rechaza cualquier paquete cuyo hash no coincida
+      - run: pip install --require-hashes --no-deps -r requirements.txt
+      - run: python -m pytest -q tests/
+
+  # 2) Descarga y publica. Único job con permiso de escritura, y solo si los tests pasan.
   update:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Instalar dependencias
-        run: pip install -r requirements.txt
-
-      - name: Tests
-        run: python -m pytest -q tests/
+          python-version: "3.13"
+      - run: pip install --require-hashes --no-deps -r requirements.txt
 
       - name: Descargar noticias
         env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}   # opcional
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}   # opcional; nunca se imprime
         run: python scripts/fetch.py
 
-      - name: Guardar cambios
+      - name: Guardar cambios (solo news.json)
         run: |
-          git config user.name  "cyberbrief-bot"
+          git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/data/news.json
           if git diff --cached --quiet; then
@@ -49,5 +69,5 @@ jobs:
             exit 0
           fi
           git commit -m "Actualizar noticias $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase --autostash
+          git pull --rebase
           git push

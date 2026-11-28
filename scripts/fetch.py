@@ -37,6 +37,7 @@ MAX_ITEMS = 2000          # tope de seguridad para que el JSON no crezca sin lí
 MAX_PER_FEED = 50         # cuántas entradas leemos de cada RSS
 SUMMARY_CHARS = 400
 TIMEOUT = 25              # segundos por petición
+MAX_BYTES = 15_000_000    # tope por respuesta (el catálogo KEV ronda 1,5 MB)
 USER_AGENT = "cyberbrief/1.0 (personal news reader; +https://github.com)"
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.IGNORECASE)
@@ -110,8 +111,8 @@ def parse_rss(content: bytes, src: dict, now: datetime) -> list:
     for e in feed.entries[:MAX_PER_FEED]:
         link = e.get("link")
         title = clean_text(e.get("title", ""), 300)
-        if not link or not title:
-            continue
+        if not link or not title or not link.startswith(("https://", "http://")):
+            continue   # descarta enlaces javascript:, data:, etc.
 
         t = e.get("published_parsed") or e.get("updated_parsed")
         published = datetime(*t[:6], tzinfo=timezone.utc) if t else now
@@ -215,10 +216,31 @@ def parse_nvd(data: dict, min_cvss: float) -> list:
 # Descarga
 # --------------------------------------------------------------------------
 
-def http_get(session: requests.Session, url: str, **kw) -> requests.Response:
-    r = session.get(url, timeout=TIMEOUT, **kw)
-    r.raise_for_status()
-    return r
+class Response:
+    """Respuesta ya descargada y con tamaño limitado."""
+    def __init__(self, content: bytes):
+        self.content = content
+
+    def json(self):
+        return json.loads(self.content)
+
+
+def http_get(session: requests.Session, url: str, **kw) -> Response:
+    """GET seguro: solo HTTPS, timeout y tope de tamaño (una fuente comprometida
+    no puede colgar el proceso ni llenarlo de basura)."""
+    if not url.startswith("https://"):
+        raise ValueError("solo se permiten URLs https://")
+    with session.get(url, timeout=TIMEOUT, stream=True, **kw) as r:
+        r.raise_for_status()
+        if not r.url.startswith("https://"):
+            raise ValueError("redirección a una URL no https")
+        chunks, total = [], 0
+        for chunk in r.iter_content(64 * 1024):
+            total += len(chunk)
+            if total > MAX_BYTES:
+                raise ValueError(f"respuesta mayor de {MAX_BYTES // 1_000_000} MB")
+            chunks.append(chunk)
+    return Response(b"".join(chunks))
 
 
 def fetch_nvd(session, cfg: dict, now: datetime) -> dict:

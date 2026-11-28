@@ -77,20 +77,46 @@ def test_merge_keeps_history_and_dedups_titles():
     assert len(merged) == len(first)
 
 
+class FakeResp:
+    def __init__(self, content, url="https://ok"):
+        self.content, self.url = content, url
+    def __enter__(self): return self
+    def __exit__(self, *a): pass
+    def raise_for_status(self): pass
+    def iter_content(self, n):
+        for i in range(0, len(self.content), n):
+            yield self.content[i:i + n]
+
+
+class FakeSession:
+    headers = {}
+    def __init__(self, body=RSS, final_url="https://ok"):
+        self.body, self.final_url = body, final_url
+    def get(self, url, **kw):
+        if "roto" in url:
+            raise ConnectionError("boom")
+        return FakeResp(self.body, self.final_url)
+
+
 def test_broken_source_does_not_stop_others():
-    class FakeResp:
-        def __init__(self, content): self.content = content
-        def raise_for_status(self): pass
-        def json(self): return {}
-
-    class FakeSession:
-        headers = {}
-        def get(self, url, **kw):
-            if "roto" in url:
-                raise ConnectionError("boom")
-            return FakeResp(RSS)
-
     cfg = {"rss": [dict(SRC, url="https://roto"), dict(SRC, name="Bien", url="https://ok")]}
     items, status = fetch.collect(cfg, NOW, FakeSession())
     assert [s["ok"] for s in status] == [False, True]
     assert len(items) == 3
+
+
+def test_http_get_rejects_insecure_and_huge():
+    for url, sess in [("http://x", FakeSession()),                              # sin TLS
+                      ("https://x", FakeSession(final_url="http://evil")),      # redirección a http
+                      ("https://x", FakeSession(body=b"a" * (fetch.MAX_BYTES + 1)))]:  # demasiado grande
+        try:
+            fetch.http_get(sess, url)
+        except ValueError:
+            continue
+        raise AssertionError(f"debería fallar: {url}")
+
+
+def test_rss_drops_dangerous_links():
+    evil = RSS.replace(b"https://ej.com/b", b"javascript:alert(1)")
+    links = [i["link"] for i in fetch.parse_rss(evil, SRC, NOW)]
+    assert not any(l.startswith("javascript") for l in links)

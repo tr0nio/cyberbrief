@@ -1,0 +1,6 @@
+# Dependencias directas. Para regenerar requirements.txt (con hashes):
+#   pip-compile --generate-hashes --strip-extras requirements.in
+feedparser>=6.0.11,<7
+requests>=2.32
+PyYAML>=6.0
+pytest>=8.0
