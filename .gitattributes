@@ -1,0 +1,4 @@
+# GitHub trata docs/ como documentación y lo excluye del análisis de lenguajes,
+# así que CodeQL no escanearía app.js (el código que pinta contenido externo).
+docs/** linguist-documentation=false
+docs/data/** linguist-generated=true
